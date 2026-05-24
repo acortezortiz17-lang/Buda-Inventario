@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BUDA — Inventario</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500;600&display=swap');
+
+  :root {
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: #E5E3DC;
+    --text: #1A1A18;
+    --muted: #8A8880;
+    --accent: #1A1A18;
+    --danger: #C13B2A;
+    --warn: #D97706;
+    --ok: #2D6A4F;
+    --tag-bg: #EDEBE4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: 'DM Sans', sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--text);
+    color: white;
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    font-family: 'DM Mono', monospace;
+    font-size: 20px;
+    letter-spacing: 4px;
+    font-weight: 500;
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+    color: #aaa;
+  }
+
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: rgba(255,255,255,0.1);
+    padding: 4px 10px;
+    border-radius: 20px;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 28px 24px;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 20px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .toolbar-left {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background: var(--text);
+    color: white;
+    border-color: var(--text);
+  }
+
+  .btn-order {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 20px;
+    background: var(--text);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-order:hover { opacity: 0.85; }
+
+  .btn-save {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 9px 20px;
+    background: var(--ok);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-save:hover { opacity: 0.85; }
+  .btn-save:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .btn-history {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 16px;
+    background: var(--surface);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .btn-history:hover { background: var(--tag-bg); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    right: 24px;
+    background: var(--text);
+    color: white;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 999;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.error { background: var(--danger); }
+
+  .history-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-date {
+    font-family: 'DM Mono', monospace;
+    font-weight: 500;
+    font-size: 13px;
+  }
+  .history-stats {
+    display: flex;
+    gap: 12px;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+  .hstat-danger { color: var(--danger); }
+  .hstat-warn { color: var(--warn); }
+  .hstat-ok { color: var(--ok); }
+
+  .summary-bar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+  }
+
+  .summary-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px 18px;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .summary-card .num {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    line-height: 1;
+  }
+  .summary-card .num.danger { color: var(--danger); }
+  .summary-card .num.warn { color: var(--warn); }
+  .summary-card .num.ok { color: var(--ok); }
+
+  .summary-card .label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: 4px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .section {
+    margin-bottom: 28px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+  }
+
+  .section-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--tag-bg);
+    padding: 2px 8px;
+    border-radius: 10px;
+    color: var(--muted);
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--surface);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  thead th {
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    padding: 10px 14px;
+    text-align: left;
+    background: var(--tag-bg);
+    border-bottom: 1px solid var(--border);
+  }
+
+  tbody tr {
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #FAFAF7; }
+
+  td {
+    padding: 10px 14px;
+    font-size: 13px;
+    vertical-align: middle;
+  }
+
+  .product-name {
+    font-weight: 500;
+    font-size: 13px;
+  }
+
+  .qty-input {
+    width: 64px;
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    text-align: center;
+    padding: 5px 8px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .qty-input:focus { border-color: var(--text); }
+
+  .min-input {
+    width: 64px;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    text-align: center;
+    padding: 5px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    outline: none;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .min-input:hover, .min-input:focus {
+    border-color: var(--border);
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  .status-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 6px;
+  }
+  .dot-ok { background: var(--ok); }
+  .dot-warn { background: var(--warn); }
+  .dot-danger { background: var(--danger); }
+
+  .status-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .order-qty {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--danger);
+  }
+
+  .unit-tag {
+    font-size: 10px;
+    background: var(--tag-bg);
+    color: var(--muted);
+    padding: 2px 7px;
+    border-radius: 10px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 14px;
+    width: 90%;
+    max-width: 680px;
+    max-height: 85vh;
+    overflow-y: auto;
+    padding: 28px;
+  }
+
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 20px;
+  }
+
+  .modal-title {
+    font-size: 18px;
+    font-weight: 600;
+  }
+
+  .modal-subtitle {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .close-btn {
+    background: none;
+    border: none;
+    font-size: 20px;
+    cursor: pointer;
+    color: var(--muted);
+    line-height: 1;
+    padding: 0 4px;
+  }
+
+  .order-section {
+    margin-bottom: 20px;
+  }
+
+  .order-section-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--muted);
+    padding: 8px 0 6px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 8px;
+  }
+
+  .order-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .order-item:last-child { border-bottom: none; }
+
+  .order-item-name { font-weight: 500; }
+  .order-item-detail {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .order-item-qty {
+    font-family: 'DM Mono', monospace;
+    font-weight: 600;
+    color: var(--danger);
+    font-size: 14px;
+  }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 20px;
+    justify-content: flex-end;
+  }
+
+  .btn-secondary {
+    font-family: 'DM Sans', sans-serif;
+    padding: 9px 18px;
+    background: var(--tag-bg);
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    color: var(--text);
+  }
+
+  .btn-print {
+    font-family: 'DM Sans', sans-serif;
+    padding: 9px 18px;
+    background: var(--text);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 600;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  @media print {
+    header, .toolbar, .summary-bar, .filter-btn, .btn-order, .modal-actions { display: none !important; }
+    .modal { box-shadow: none; max-height: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">BUDA</div>
+  <div class="header-right">
+    <span class="date-badge" id="fechaHoy"></span>
+    <span>Inventario Diario</span>
+  </div>
+</header>
+
+<div class="container">
+
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <button class="filter-btn active" onclick="filtrar('todos', this)">Todos</button>
+      <button class="filter-btn" onclick="filtrar('critico', this)">Críticos</button>
+      <button class="filter-btn" onclick="filtrar('bajo', this)">Bajo mínimo</button>
+      <button class="filter-btn" onclick="filtrar('ok', this)">Suficiente</button>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button class="btn-history" onclick="verHistorial()">📅 Historial</button>
+      <button class="btn-order" onclick="generarOrden()">📋 Orden de Compra</button>
+      <button class="btn-save" id="btnGuardar" onclick="guardarDia()">💾 Guardar Día</button>
+    </div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="summary-card">
+      <div class="num" id="totalProductos">—</div>
+      <div class="label">Productos</div>
+    </div>
+    <div class="summary-card">
+      <div class="num danger" id="totalCriticos">—</div>
+      <div class="label">Críticos (0)</div>
+    </div>
+    <div class="summary-card">
+      <div class="num warn" id="totalBajos">—</div>
+      <div class="label">Bajo mínimo</div>
+    </div>
+    <div class="summary-card">
+      <div class="num ok" id="totalOk">—</div>
+      <div class="label">Suficiente</div>
+    </div>
+  </div>
+
+  <div id="tablas"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Modal Historial -->
+<div class="modal-overlay" id="modalHistorial">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Historial de Inventario</div>
+        <div class="modal-subtitle">Guardado en Google Sheets</div>
+      </div>
+      <button class="close-btn" onclick="cerrarHistorial()">✕</button>
+    </div>
+    <div id="historialContenido"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="cerrarHistorial()">Cerrar</button>
+      <button class="btn-print" onclick="abrirSheets()">Abrir en Sheets ↗</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Orden -->
+<div class="modal-overlay" id="modalOrden">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <div class="modal-title">Orden de Compra</div>
+        <div class="modal-subtitle" id="ordenFecha"></div>
+      </div>
+      <button class="close-btn" onclick="cerrarModal()">✕</button>
+    </div>
+    <div id="ordenContenido"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="cerrarModal()">Cerrar</button>
+      <button class="btn-print" onclick="window.print()">Imprimir</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw3XxMmnTN-VdEmshmuutORU2opX5snLvRwdglkKBv2odwg4RTm-uYNfuPD7eIqmc1y/exec';
+const SHEETS_URL = 'https://docs.google.com/spreadsheets/d/1s4b66z8kaTvZ-xW_3OsropZZH8F0HVUJnmOUHbAb9ik/edit';
+
+function showToast(msg, error=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (error ? ' error' : '');
+  setTimeout(() => t.className = 'toast', 3500);
+}
+
+async function guardarDia() {
+  const btn = document.getElementById('btnGuardar');
+  btn.disabled = true;
+  btn.textContent = '⏳ Guardando...';
+
+  const hoy = new Date();
+  const fecha = hoy.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' }).replace(/\//g,'-');
+
+  const items = [];
+  let total = 0, criticos = 0, bajos = 0, ok = 0;
+
+  Object.entries(inventario).forEach(([proveedor, productos]) => {
+    productos.forEach((item, i) => {
+      const key = `${proveedor}_${i}`;
+      const cant = cantidades[key];
+      const min = minimos[key];
+      const estado = getEstado(cant, min);
+      const pedir = getOrdenQty(cant, min);
+      items.push({ proveedor, nombre: item.nombre, unidad: item.unidad, cantidad: cant, minimo: min, estado, pedir });
+      total++;
+      if (estado === 'critico') criticos++;
+      else if (estado === 'bajo') bajos++;
+      else ok++;
+    });
+  });
+
+  const payload = { fecha, items, resumen: { total, criticos, bajos, ok } };
+
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    showToast(`✓ Inventario del ${fecha} guardado en Sheets`);
+    const historial = JSON.parse(localStorage.getItem('buda_historial') || '[]');
+    const existe = historial.findIndex(h => h.fecha === fecha);
+    if (existe >= 0) historial[existe] = { fecha, ...payload.resumen };
+    else historial.unshift({ fecha, ...payload.resumen });
+    localStorage.setItem('buda_historial', JSON.stringify(historial.slice(0, 60)));
+  } catch(e) {
+    showToast('Error al guardar. Revisa la conexión.', true);
+  }
+
+  btn.disabled = false;
+  btn.textContent = '💾 Guardar Día';
+}
+
+function verHistorial() {
+  const historial = JSON.parse(localStorage.getItem('buda_historial') || '[]');
+  const contenido = document.getElementById('historialContenido');
+  if (historial.length === 0) {
+    contenido.innerHTML = '<div class="empty-state">Aún no hay días guardados. Captura el inventario y presiona "Guardar Día".</div>';
+  } else {
+    contenido.innerHTML = historial.map(h => `
+      <div class="history-item">
+        <span class="history-date">${h.fecha}</span>
+        <div class="history-stats">
+          <span class="hstat-danger">⬤ ${h.criticos} críticos</span>
+          <span class="hstat-warn">⬤ ${h.bajos} bajos</span>
+          <span class="hstat-ok">⬤ ${h.ok} ok</span>
+        </div>
+      </div>`).join('');
+  }
+  document.getElementById('modalHistorial').classList.add('open');
+}
+
+function cerrarHistorial() {
+  document.getElementById('modalHistorial').classList.remove('open');
+}
+
+function abrirSheets() {
+  window.open(SHEETS_URL, '_blank');
+}
+
+const inventario = {
+  "COMPRA ONLINE": [
+    { nombre: "Taro", unidad: "bolsa", cantidad: 0, minimo: 2 },
+    { nombre: "Matcha", unidad: "bolsa", cantidad: 8, minimo: 4 },
+    { nombre: "Tapioca", unidad: "bolsa", cantidad: 3, minimo: 3 },
+    { nombre: "Jarabe Fresa", unidad: "bote", cantidad: 6, minimo: 3 },
+    { nombre: "Jarabe Mora", unidad: "bote", cantidad: 15, minimo: 4 },
+    { nombre: "Jarabe Mango", unidad: "bote", cantidad: 2, minimo: 3 },
+    { nombre: "Jarabe Vainilla", unidad: "bote", cantidad: 7, minimo: 3 },
+    { nombre: "Bolitas Mora", unidad: "bolsa", cantidad: 3, minimo: 3 },
+    { nombre: "Bolitas Fresa", unidad: "bolsa", cantidad: 3, minimo: 3 },
+    { nombre: "Bolitas Mango", unidad: "bolsa", cantidad: 1, minimo: 2 },
+    { nombre: "Polvo Para Frappe", unidad: "bolsa", cantidad: 17, minimo: 5 },
+    { nombre: "Servilletas", unidad: "paq", cantidad: 17, minimo: 5 },
+    { nombre: "Sopa Buldak", unidad: "pza", cantidad: 50, minimo: 20 },
+    { nombre: "Caja Sopa", unidad: "caja", cantidad: 0, minimo: 2 },
+    { nombre: "Popotes", unidad: "bolsa", cantidad: 6, minimo: 3 },
+    { nombre: "Panko", unidad: "bolsa", cantidad: 1, minimo: 2 },
+    { nombre: "Rollo Impresora", unidad: "rollo", cantidad: 36, minimo: 5 },
+    { nombre: "Rollo Terminal", unidad: "rollo", cantidad: 14, minimo: 3 },
+    { nombre: "Dragon Polvo", unidad: "bolsa", cantidad: 0, minimo: 2 },
+  ],
+  "SAMS": [
+    { nombre: "Azúcar Mascabada", unidad: "bolsa", cantidad: 2, minimo: 2 },
+    { nombre: "Azúcar 10 pzas", unidad: "caja", cantidad: 2, minimo: 2 },
+    { nombre: "Catsup", unidad: "bote", cantidad: 3, minimo: 2 },
+    { nombre: "Catsup Individual", unidad: "caja", cantidad: 1, minimo: 1 },
+    { nombre: "Chamoy 2 pz", unidad: "pza", cantidad: 5, minimo: 2 },
+    { nombre: "Chipotle", unidad: "bote", cantidad: 2, minimo: 2 },
+    { nombre: "Chocolate Líquido", unidad: "bote", cantidad: 11, minimo: 3 },
+    { nombre: "Harina 4pz", unidad: "pza", cantidad: 20, minimo: 4 },
+    { nombre: "Jarabe Endulzante", unidad: "bote", cantidad: 14, minimo: 3 },
+    { nombre: "Lechera", unidad: "lata", cantidad: 3, minimo: 3 },
+    { nombre: "Levadura", unidad: "bolsa", cantidad: 3, minimo: 2 },
+    { nombre: "Maicena", unidad: "bolsa", cantidad: 39, minimo: 5 },
+    { nombre: "Mayonesa", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Mayonesa Individual", unidad: "caja", cantidad: 1, minimo: 1 },
+    { nombre: "Media Crema", unidad: "lata", cantidad: 12, minimo: 4 },
+    { nombre: "Leche Light", unidad: "caja", cantidad: 8, minimo: 3 },
+    { nombre: "Mostaza", unidad: "bote", cantidad: 2, minimo: 2 },
+    { nombre: "Mostaza Individual", unidad: "caja", cantidad: 1, minimo: 1 },
+    { nombre: "Elote en Grano", unidad: "lata", cantidad: 1, minimo: 3 },
+    { nombre: "Valentina", unidad: "bote", cantidad: 1, minimo: 3 },
+    { nombre: "Fresa Congelada", unidad: "bolsa", cantidad: 6, minimo: 3 },
+    { nombre: "Mango Congelado", unidad: "bolsa", cantidad: 2, minimo: 3 },
+    { nombre: "Jabón Trastes Líquido", unidad: "bote", cantidad: 2, minimo: 1 },
+    { nombre: "Agua Mineral 8pz Litro", unidad: "paq", cantidad: 6, minimo: 3 },
+    { nombre: "Café Soluble", unidad: "bote", cantidad: 2, minimo: 1 },
+    { nombre: "Crema Lala 4lt", unidad: "caja", cantidad: 3, minimo: 2 },
+    { nombre: "Crema Espuma", unidad: "lata", cantidad: 15, minimo: 4 },
+    { nombre: "Leche", unidad: "caja", cantidad: 1, minimo: 3 },
+    { nombre: "Desinfectante para Fresa", unidad: "bote", cantidad: 7, minimo: 2 },
+  ],
+  "DISMART": [
+    { nombre: "Aceite Chrtpro", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Elote Entero", unidad: "lata", cantidad: 5, minimo: 3 },
+    { nombre: "Papa Francesa 5/16", unidad: "bolsa", cantidad: 5, minimo: 3 },
+    { nombre: "Pulpa Fresa", unidad: "bolsa", cantidad: 4, minimo: 3 },
+    { nombre: "Pulpa Mora", unidad: "bolsa", cantidad: 9, minimo: 3 },
+    { nombre: "Pulpa Mango", unidad: "bolsa", cantidad: 6, minimo: 3 },
+    { nombre: "BBQ Negra", unidad: "bote", cantidad: 7, minimo: 3 },
+    { nombre: "Buffalo", unidad: "bote", cantidad: 3, minimo: 3 },
+    { nombre: "Mango Habanero", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Ranch", unidad: "bote", cantidad: 2, minimo: 2 },
+    { nombre: "Limón Polvo", unidad: "bolsa", cantidad: 1, minimo: 2 },
+    { nombre: "Huevo", unidad: "cartón", cantidad: 7, minimo: 3 },
+  ],
+  "PLASTIPRODUCTOS": [
+    { nombre: "Caja Hotdog", unidad: "paq", cantidad: 12, minimo: 5 },
+    { nombre: "Enflaye", unidad: "rollo", cantidad: 1, minimo: 2 },
+    { nombre: "Aluminio", unidad: "rollo", cantidad: 4, minimo: 2 },
+    { nombre: "Charola Negra", unidad: "paq", cantidad: 2, minimo: 2 },
+    { nombre: "Cofia Blanca", unidad: "paq", cantidad: 7, minimo: 2 },
+    { nombre: "Cuchara Coctelera Larga", unidad: "pza", cantidad: 46, minimo: 10 },
+    { nombre: "Portavasos", unidad: "paq", cantidad: 1, minimo: 2 },
+    { nombre: "Tapa Domo EU", unidad: "paq", cantidad: 22, minimo: 5 },
+    { nombre: "Tapa Vaso 20 oz EU", unidad: "paq", cantidad: 8, minimo: 5 },
+    { nombre: "Vaso 2 oz Souffle", unidad: "paq", cantidad: 25, minimo: 5 },
+    { nombre: "Tapa Vaso 2 oz Souffle", unidad: "paq", cantidad: 35, minimo: 5 },
+    { nombre: "Cofia Negra", unidad: "paq", cantidad: 3, minimo: 2 },
+    { nombre: "Vaso 20 oz EU", unidad: "paq", cantidad: 38, minimo: 8 },
+    { nombre: "Bolsa Manga/Camisa Grande", unidad: "paq", cantidad: 0, minimo: 2 },
+    { nombre: "Bolsa Manga/Camisa Mediana", unidad: "paq", cantidad: 1, minimo: 2 },
+    { nombre: "Bolsa Rollo 15x25", unidad: "rollo", cantidad: 3, minimo: 2 },
+    { nombre: "Bolsa Rolo 25x30", unidad: "rollo", cantidad: 13, minimo: 3 },
+    { nombre: "Bolsa Manga Chica", unidad: "paq", cantidad: 1, minimo: 2 },
+    { nombre: "Cajas p/ Comer Aquí", unidad: "paq", cantidad: 7, minimo: 3 },
+    { nombre: "Cajas para Llevar", unidad: "paq", cantidad: 6, minimo: 3 },
+    { nombre: "Charola 7x7 Lisa", unidad: "paq", cantidad: 2, minimo: 2 },
+  ],
+  "COCACOLA": [
+    { nombre: "Coca Cola", unidad: "caja", cantidad: 24, minimo: 5 },
+    { nombre: "Sprite", unidad: "caja", cantidad: 5, minimo: 3 },
+    { nombre: "Coca Sin Azúcar", unidad: "caja", cantidad: 25, minimo: 5 },
+  ],
+  "QUESO CREMA Y NATA": [
+    { nombre: "Queso Mozarella", unidad: "kg", cantidad: 20, minimo: 5 },
+    { nombre: "Queso Polvo", unidad: "bolsa", cantidad: 4, minimo: 3 },
+    { nombre: "Queso Amarillo Economy", unidad: "bolsa", cantidad: 12, minimo: 4 },
+    { nombre: "Yogurth Natural Endulzado", unidad: "bote", cantidad: 1, minimo: 2 },
+  ],
+  "MONICA/CHISME": [
+    { nombre: "Cloro", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Pinol", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Fabuloso", unidad: "bote", cantidad: 2, minimo: 2 },
+    { nombre: "Toalla Interdoblada Manos", unidad: "paq", cantidad: 4, minimo: 2 },
+    { nombre: "Bolsas Basura", unidad: "rollo", cantidad: 1, minimo: 2 },
+    { nombre: "Jabón de Manos", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Papel Canela", unidad: "rollo", cantidad: 7, minimo: 3 },
+    { nombre: "Papel Baño", unidad: "paq", cantidad: 1, minimo: 2 },
+    { nombre: "Desengrasante", unidad: "bote", cantidad: 1, minimo: 2 },
+    { nombre: "Guantes Negros Grandes", unidad: "caja", cantidad: 2, minimo: 2 },
+    { nombre: "Windex", unidad: "bote", cantidad: 1, minimo: 1 },
+    { nombre: "Atomizador", unidad: "pza", cantidad: 1, minimo: 2 },
+    { nombre: "Cofia Blanca", unidad: "paq", cantidad: 2, minimo: 2 },
+  ],
+  "SMART": [
+    { nombre: "Cheeto Flaming", unidad: "bolsa", cantidad: 3, minimo: 3 },
+    { nombre: "Bocados", unidad: "bolsa", cantidad: 40, minimo: 10 },
+  ],
+  "MERCADO DE ABASTOS": [
+    { nombre: "Dulcería Juárez - Cheetos Puff Flamin", unidad: "bolsa", cantidad: 14, minimo: 5 },
+    { nombre: "Oreo", unidad: "paq", cantidad: 4, minimo: 3 },
+    { nombre: "Maruchan", unidad: "pza", cantidad: 1, minimo: 5 },
+    { nombre: "Barquillo", unidad: "pza", cantidad: 1, minimo: 3 },
+    { nombre: "Palo 20cm", unidad: "bolsa", cantidad: 4, minimo: 3 },
+  ],
+  "CHILISA": [
+    { nombre: "Polvo Cheddar", unidad: "bolsa", cantidad: 10, minimo: 3 },
+    { nombre: "Polvo Chile Árbol", unidad: "bolsa", cantidad: 1, minimo: 2 },
+    { nombre: "Polvo Chile Limón", unidad: "bolsa", cantidad: 1, minimo: 2 },
+    { nombre: "Polvo Flaming", unidad: "bolsa", cantidad: 15, minimo: 4 },
+  ],
+  "COSTCO": [
+    { nombre: "Salchicha Res Kirkland Roja", unidad: "paq", cantidad: 14, minimo: 5 },
+  ],
+  "OTROS PRODUCTOS": [
+    { nombre: "Palillos Chinos", unidad: "caja", cantidad: 100, minimo: 20 },
+    { nombre: "Salsa Habanero", unidad: "bote", cantidad: 2, minimo: 2 },
+    { nombre: "Tenedor", unidad: "caja", cantidad: 1, minimo: 2 },
+    { nombre: "Colorante", unidad: "bote", cantidad: 4, minimo: 2 },
+    { nombre: "Fresas de Caja", unidad: "caja", cantidad: 10, minimo: 3 },
+    { nombre: "Dulces para Uber/Didi", unidad: "bolsa", cantidad: 3, minimo: 3 },
+  ],
+};
+
+// State
+let cantidades = {};
+let minimos = {};
+let filtroActual = 'todos';
+
+// Init
+Object.entries(inventario).forEach(([proveedor, items]) => {
+  items.forEach((item, i) => {
+    const key = `${proveedor}_${i}`;
+    cantidades[key] = item.cantidad;
+    minimos[key] = item.minimo;
+  });
+});
+
+function getEstado(cant, min) {
+  if (cant === 0) return 'critico';
+  if (cant <= min) return 'bajo';
+  return 'ok';
+}
+
+function getOrdenQty(cant, min) {
+  if (cant === 0) return min * 2;
+  if (cant <= min) return (min * 2) - cant;
+  return 0;
+}
+
+function actualizarResumen() {
+  let total = 0, criticos = 0, bajos = 0, ok = 0;
+  Object.entries(inventario).forEach(([proveedor, items]) => {
+    items.forEach((item, i) => {
+      const key = `${proveedor}_${i}`;
+      const estado = getEstado(cantidades[key], minimos[key]);
+      total++;
+      if (estado === 'critico') criticos++;
+      else if (estado === 'bajo') bajos++;
+      else ok++;
+    });
+  });
+  document.getElementById('totalProductos').textContent = total;
+  document.getElementById('totalCriticos').textContent = criticos;
+  document.getElementById('totalBajos').textContent = bajos;
+  document.getElementById('totalOk').textContent = ok;
+}
+
+function renderTablas() {
+  const container = document.getElementById('tablas');
+  container.innerHTML = '';
+
+  Object.entries(inventario).forEach(([proveedor, items]) => {
+    const filtrados = items.filter((item, i) => {
+      const key = `${proveedor}_${i}`;
+      const estado = getEstado(cantidades[key], minimos[key]);
+      if (filtroActual === 'todos') return true;
+      if (filtroActual === 'critico') return estado === 'critico';
+      if (filtroActual === 'bajo') return estado === 'bajo';
+      if (filtroActual === 'ok') return estado === 'ok';
+    });
+
+    if (filtrados.length === 0) return;
+
+    const section = document.createElement('div');
+    section.className = 'section';
+
+    const originalIndices = items.map((_, i) => i).filter(i => {
+      const key = `${proveedor}_${i}`;
+      const estado = getEstado(cantidades[key], minimos[key]);
+      if (filtroActual === 'todos') return true;
+      if (filtroActual === 'critico') return estado === 'critico';
+      if (filtroActual === 'bajo') return estado === 'bajo';
+      if (filtroActual === 'ok') return estado === 'ok';
+    });
+
+    section.innerHTML = `
+      <div class="section-header">
+        <span class="section-title">${proveedor}</span>
+        <span class="section-count">${filtrados.length}</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Producto</th>
+            <th>Unidad</th>
+            <th>Cantidad actual</th>
+            <th>Mínimo</th>
+            <th>Estado</th>
+            <th>Pedir</th>
+          </tr>
+        </thead>
+        <tbody id="tbody_${proveedor.replace(/\s/g,'_').replace(/\//g,'_')}">
+        </tbody>
+      </table>
+    `;
+    container.appendChild(section);
+
+    const tbody = section.querySelector('tbody');
+    filtrados.forEach((item, fi) => {
+      const i = originalIndices[fi];
+      const key = `${proveedor}_${i}`;
+      const cant = cantidades[key];
+      const min = minimos[key];
+      const estado = getEstado(cant, min);
+      const ordenQty = getOrdenQty(cant, min);
+
+      const dotClass = estado === 'critico' ? 'dot-danger' : estado === 'bajo' ? 'dot-warn' : 'dot-ok';
+      const estadoText = estado === 'critico' ? 'Crítico' : estado === 'bajo' ? 'Bajo' : 'OK';
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><span class="product-name">${item.nombre}</span></td>
+        <td><span class="unit-tag">${item.unidad}</span></td>
+        <td>
+          <input class="qty-input" type="number" min="0" value="${cant}"
+            onchange="updateCant('${proveedor}', ${i}, this.value)">
+        </td>
+        <td>
+          <input class="min-input" type="number" min="0" value="${min}"
+            title="Editar mínimo"
+            onchange="updateMin('${proveedor}', ${i}, this.value)">
+        </td>
+        <td><span class="status-dot ${dotClass}"></span><span class="status-label">${estadoText}</span></td>
+        <td><span class="order-qty">${ordenQty > 0 ? '+' + ordenQty : '—'}</span></td>
+      `;
+      tbody.appendChild(tr);
+    });
+  });
+
+  actualizarResumen();
+}
+
+function updateCant(proveedor, i, val) {
+  cantidades[`${proveedor}_${i}`] = parseInt(val) || 0;
+  renderTablas();
+}
+
+function updateMin(proveedor, i, val) {
+  minimos[`${proveedor}_${i}`] = parseInt(val) || 0;
+  renderTablas();
+}
+
+function filtrar(tipo, btn) {
+  filtroActual = tipo;
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderTablas();
+}
+
+function generarOrden() {
+  const porProveedor = {};
+
+  Object.entries(inventario).forEach(([proveedor, items]) => {
+    items.forEach((item, i) => {
+      const key = `${proveedor}_${i}`;
+      const cant = cantidades[key];
+      const min = minimos[key];
+      const orden = getOrdenQty(cant, min);
+      if (orden > 0) {
+        if (!porProveedor[proveedor]) porProveedor[proveedor] = [];
+        porProveedor[proveedor].push({ ...item, cantidad: cant, minimo: min, pedir: orden });
+      }
+    });
+  });
+
+  const contenido = document.getElementById('ordenContenido');
+  const keys = Object.keys(porProveedor);
+
+  if (keys.length === 0) {
+    contenido.innerHTML = '<div class="empty-state">✓ Todo el inventario está sobre el mínimo. No hay productos por pedir.</div>';
+  } else {
+    let html = '';
+    keys.forEach(proveedor => {
+      html += `<div class="order-section">
+        <div class="order-section-title">${proveedor}</div>`;
+      porProveedor[proveedor].forEach(item => {
+        html += `
+        <div class="order-item">
+          <div>
+            <div class="order-item-name">${item.nombre}</div>
+            <div class="order-item-detail">Actual: ${item.cantidad} ${item.unidad}  ·  Mínimo: ${item.minimo}</div>
+          </div>
+          <div class="order-item-qty">+${item.pedir} ${item.unidad}</div>
+        </div>`;
+      });
+      html += '</div>';
+    });
+    contenido.innerHTML = html;
+  }
+
+  const now = new Date();
+  document.getElementById('ordenFecha').textContent =
+    now.toLocaleDateString('es-MX', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+
+  document.getElementById('modalOrden').classList.add('open');
+}
+
+function cerrarModal() {
+  document.getElementById('modalOrden').classList.remove('open');
+}
+
+// Fecha header
+const hoy = new Date();
+document.getElementById('fechaHoy').textContent =
+  hoy.toLocaleDateString('es-MX', { day: '2-digit', month: 'short', year: 'numeric' });
+
+// Init
+renderTablas();
+</script>
+</body>
+</html>
